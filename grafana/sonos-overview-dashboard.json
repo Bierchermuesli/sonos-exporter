@@ -2946,7 +2946,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(sonos_rx_bytes{zone=\"$zone\"}[15m]) > 0",
+                        "expr": "rate(sonos_rx_bytes{zone=~\"$zone\"}[15m]) > 0",
                         "range": true,
                         "instant": false,
                         "legendFormat": "RX {{interface}}"
@@ -2965,7 +2965,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "-rate(sonos_tx_bytes{zone=\"$zone\"}[15m]) < 0",
+                        "expr": "-rate(sonos_tx_bytes{zone=~\"$zone\"}[15m]) < 0",
                         "range": true,
                         "instant": false,
                         "legendFormat": "TX {{interface}}"
@@ -3034,7 +3034,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sonos_link_quality_from{zone=\"$zone\"}",
+                        "expr": "sonos_link_quality_from{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false,
                         "legendFormat": "→ {{peer_zone}}"
@@ -3053,7 +3053,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sonos_link_quality_to{zone=\"$zone\"}",
+                        "expr": "sonos_link_quality_to{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false,
                         "legendFormat": "← {{peer_zone}}"
@@ -3142,7 +3142,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sonos_busy_state{zone=\"$zone\"}",
+                        "expr": "sonos_busy_state{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false,
                         "legendFormat": "{{state}}"
@@ -3213,7 +3213,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(sonos_phy_errors{zone=\"$zone\"}[15m])",
+                        "expr": "rate(sonos_phy_errors{zone=~\"$zone\"}[15m])",
                         "range": true,
                         "instant": false,
                         "legendFormat": "{{zone}}"
@@ -3283,7 +3283,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sonos_uptime_seconds{zone=\"$zone\"}",
+                        "expr": "sonos_uptime_seconds{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false
                       }
@@ -3362,7 +3362,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "icmp_latency_ms{zone=\"$zone\"}",
+                        "expr": "icmp_latency_ms{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false
                       }
@@ -3445,7 +3445,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "icmp_loss{zone=\"$zone\"}",
+                        "expr": "icmp_loss{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false
                       }
@@ -3528,7 +3528,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sonos_ieee_channel{zone=\"$zone\"}",
+                        "expr": "sonos_ieee_channel{zone=~\"$zone\"}",
                         "range": true,
                         "instant": false
                       }
