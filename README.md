@@ -28,8 +28,9 @@ Things it has found in practice:
   loss and latency spikes show up per player, long before a player drops
   out completely. Correlate them with the channel or AP it was on at the
   time.
-- **Reboots and long uptimes.** A crash shows up as an uptime reset; a player
-  that has not been restarted for a year is a good first suspect.
+- **Reboots and long uptimes.** A crash shows up as an uptime reset, and the
+  dashboard marks reboots and firmware changes as annotations. A player that
+  has run for months without a restart is a good first suspect.
 - **Mixed firmware** across the household, from `sonos_device_info`.
 - **Mesh and topology:** which players use SonosNet and which use WiFi, link
   quality between them and STP state. Worth a look before wiring a player,
