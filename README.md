@@ -84,6 +84,20 @@ state, traffic and inventory. The battery and legacy radio rows render only
 when a player actually reports those metrics. Import it via Dashboards, New,
 Import, or push it with a tool like gcx. It uses the default datasource.
 
+## Alerts
+
+`alerts/sonos.rules.yaml` holds Prometheus/vmalert rules:
+
+- `SonosExporterScrapeStale`: no successful scrape for 15m.
+- `SonosPlayerDown`: a player has been unreachable for 15m. Battery players
+  are left out because they sleep.
+- `SonosSurroundSatelliteDetached`: while a soundbar plays, a rear or sub is
+  not on its HT channel and plays nothing. The Sonos app shows no error for
+  this. A power cycle of the soundbar fixes it. Set the zone regex to your
+  satellites.
+
+Adjust `job="sonos"` to your scrape job.
+
 ## Tests
 
 ```sh

@@ -1,0 +1,44 @@
+# Prometheus / vmalert rules for sonos_exporter.
+# Adjust job="sonos" to your scrape job. Thresholds assume a scrape interval
+# of 5m or less.
+groups:
+  - name: sonos
+    rules:
+      - alert: SonosExporterScrapeStale
+        expr: time() - sonos_scrape_last_success_timestamp_seconds{job="sonos"} > 900
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sonos exporter has not scraped the player for 15m
+          description: The last successful /support/review scrape is {{ $value | humanizeDuration }} old. The scraped player is down, unreachable or too slow.
+
+      # Portable players sleep and drop off the network, so they are left out.
+      - alert: SonosPlayerDown
+        expr: (sonos_device_up{job="sonos"} == 0) unless on(zone) sonos_battery_level_percent{job="sonos"}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sonos {{ $labels.zone }} is unreachable
+          description: '{{ $labels.zone }} has not answered for 15m.'
+
+      # While a soundbar plays it runs an HT access point on 5 GHz
+      # (sonos_ht_channel > 0) and its rears and sub must sit on that channel.
+      # A satellite that stays on the home WiFi channel plays nothing, and the
+      # app shows no error. A power cycle of the soundbar fixes it.
+      # Assumes one home theater per exporter; set the zone regex to its
+      # satellites.
+      - alert: SonosSurroundSatelliteDetached
+        expr: |
+          (
+            sonos_ieee_channel{job="sonos",zone=~"Stue \\((LR|RR)\\)|Sub Mini \\(SW\\)"}
+            != on() group_left() max(sonos_ht_channel{job="sonos"})
+          )
+          and on() (max(sonos_ht_channel{job="sonos"}) > 0)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Sonos {{ $labels.zone }} is not on the soundbar's HT channel
+          description: '{{ $labels.zone }} is on channel {{ $value }} while the soundbar plays, so it is silent. Power-cycle the soundbar.'
