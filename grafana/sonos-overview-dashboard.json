@@ -3280,7 +3280,7 @@
               "transformations": []
             }
           },
-          "description": "",
+          "description": "Estimate from a kernel tick counter: reliable for spotting reboots, the absolute value can be off by months.",
           "id": 34,
           "links": [],
           "title": "Uptime",
@@ -4097,7 +4097,7 @@
               "transformations": []
             }
           },
-          "description": "Seconds since the player booted. Orange when under a day, i.e. a recent reboot.",
+          "description": "Seconds since the player booted. Orange when under a day, i.e. a recent reboot. Estimate from a kernel tick counter: reliable for spotting reboots, the absolute value can be off by months.",
           "id": 9,
           "links": [],
           "title": "Uptime",
