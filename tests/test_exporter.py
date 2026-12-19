@@ -132,6 +132,14 @@ class TestReview(ExporterFixtureTest):
             67.0,
         )
 
+    def test_ht_satellites_idle(self):
+        # The soundbar is idle here (HT channel 0): satellites are known, but
+        # there is no HT link to be attached to.
+        self.assertEqual(
+            sample_value("sonos_ht_satellite_info", zone="Stue (LR)", primary_zone="Stue (LF,RF)"), 1.0
+        )
+        self.assertEqual(samples("sonos_ht_satellite_attached"), [])
+
     def test_no_battery_metrics_without_battery(self):
         self.assertEqual(samples("sonos_battery_level_percent"), [])
         self.assertEqual(samples("sonos_battery_info"), [])
@@ -175,12 +183,51 @@ class TestReviewWithBattery(ExporterFixtureTest):
         for state in ("AUDIO_OUT", "NO_SONOSNET_PEERS", "NO_PRIMARY"):
             self.assertEqual(sample_value("sonos_busy_state", zone="Stue (LF,RF)", state=state), 1.0)
 
+    def test_ht_satellites_attached_while_playing(self):
+        for zone in ("Stue (LR)", "Stue (RR)", "Sub Mini (SW)"):
+            self.assertEqual(
+                sample_value("sonos_ht_satellite_info", zone=zone, primary_zone="Stue (LF,RF)"), 1.0
+            )
+            self.assertEqual(
+                sample_value("sonos_ht_satellite_attached", zone=zone, primary_zone="Stue (LF,RF)"),
+                1.0,
+            )
+        self.assertIsNone(sample_value("sonos_ht_satellite_info", zone="Bedroom"))
+
     def test_unknown_peer_keeps_raw_mac(self):
         # The Kitchen zone is missing from this dump, so links to it stay as MAC.
         self.assertEqual(
             sample_value(
                 "sonos_link_connection", zone="Stue (LF,RF)", peer_zone="02:00:02:35:6E:88"
             ),
+            1.0,
+        )
+
+
+class TestDetachedSatellite(ExporterFixtureTest):
+    """The battery dump while playing, with the left rear moved to the home WiFi channel."""
+
+    def setUp(self):
+        content = load_fixture("review_battery.xml")
+        start = content.index(b"<ZoneName>Stue (LR)</ZoneName>")
+        end = content.index(b"</ZPSupportInfo>", start)
+        block = content[start:end].replace(
+            b"Operating on channel 5220", b"Operating on channel 5200"
+        ).replace(b"IEEE channel: 44", b"IEEE channel: 40", 1)
+        self.exporter = sonos_exporter.SonosExporter(sonos_ip="192.0.2.41", icmp_interval=0)
+        with patch("sonos_exporter.requests.get") as get:
+            get.return_value = MagicMock(
+                content=content[:start] + block + content[end:], raise_for_status=MagicMock()
+            )
+            self.exporter.scrape_once()
+
+    def test_detached_satellite(self):
+        self.assertEqual(
+            sample_value("sonos_ht_satellite_attached", zone="Stue (LR)", primary_zone="Stue (LF,RF)"),
+            0.0,
+        )
+        self.assertEqual(
+            sample_value("sonos_ht_satellite_attached", zone="Stue (RR)", primary_zone="Stue (LF,RF)"),
             1.0,
         )
 

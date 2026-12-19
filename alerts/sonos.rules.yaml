@@ -23,22 +23,15 @@ groups:
           summary: Sonos {{ $labels.zone }} is unreachable
           description: '{{ $labels.zone }} has not answered for 15m.'
 
-      # While a soundbar plays it runs an HT access point on 5 GHz
-      # (sonos_ht_channel > 0) and its rears and sub must sit on that channel.
-      # A satellite that stays on the home WiFi channel plays nothing, and the
-      # app shows no error. A power cycle of the soundbar fixes it.
-      # Assumes one home theater per exporter; set the zone regex to its
-      # satellites.
+      # While a soundbar plays it runs an HT access point on 5 GHz and its
+      # rears and sub must sit on that channel. A satellite that stays on the
+      # home WiFi channel plays nothing, and the Sonos app shows no error.
+      # A power cycle of the soundbar fixes it.
       - alert: SonosSurroundSatelliteDetached
-        expr: |
-          (
-            sonos_ieee_channel{job="sonos",zone=~"Stue \\((LR|RR)\\)|Sub Mini \\(SW\\)"}
-            != on() group_left() max(sonos_ht_channel{job="sonos"})
-          )
-          and on() (max(sonos_ht_channel{job="sonos"}) > 0)
+        expr: sonos_ht_satellite_attached{job="sonos"} == 0
         for: 15m
         labels:
           severity: warning
         annotations:
-          summary: Sonos {{ $labels.zone }} is not on the soundbar's HT channel
-          description: '{{ $labels.zone }} is on channel {{ $value }} while the soundbar plays, so it is silent. Power-cycle the soundbar.'
+          summary: Sonos {{ $labels.zone }} is detached from {{ $labels.primary_zone }}
+          description: '{{ $labels.zone }} is not on the HT channel of {{ $labels.primary_zone }} while it plays, so it is silent. Power-cycle {{ $labels.primary_zone }}.'

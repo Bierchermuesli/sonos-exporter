@@ -12,7 +12,17 @@ dump. Zone names are used as labels, so a `Kitchen` speaker shows up as
 
 ## Running
 
-With Docker Compose:
+With the prebuilt image (amd64, arm64, armv7):
+
+```sh
+docker run -d --name sonos-exporter -p 9814:9814 \
+  --sysctl net.ipv4.ping_group_range="0 65535" \
+  ghcr.io/bierchermuesli/sonos-exporter:edge --sonos-ip 192.168.1.50
+```
+
+`edge` follows the main branch. Pushing a tag like `v1.0.0` publishes `1.0.0` and `1.0`.
+
+With Docker Compose, built from source:
 
 ```sh
 SONOS_IP=192.168.1.50 docker compose up -d
@@ -65,6 +75,8 @@ All metrics carry a `zone` label. The most useful ones:
 | `sonos_wifi_mode` | mode_string | Station, SonosNet satellite, ... |
 | `sonos_idle_state`, `sonos_busy_state` | state | Radio idle/busy flags |
 | `sonos_operating_channel`, `sonos_ieee_channel`, `sonos_ht_channel`, `sonos_ht_ap_mode` | | Channel details |
+| `sonos_ht_satellite_info` | primary_zone | Home theater rear or sub and the soundbar it belongs to |
+| `sonos_ht_satellite_attached` | primary_zone | 1 if the satellite is on the soundbar's HT channel, 0 if not; only while the soundbar plays |
 | `sonos_rf_chains` | direction | RX/TX chain count |
 | `sonos_phy_errors` | | PHY error counter, resets on its own |
 | `sonos_noise_floor_dbm`, `sonos_ofdm_ani_level` | | Radio quality, only reported by older Atheros based players |
@@ -93,8 +105,7 @@ Import, or push it with a tool like gcx. It uses the default datasource.
   are left out because they sleep.
 - `SonosSurroundSatelliteDetached`: while a soundbar plays, a rear or sub is
   not on its HT channel and plays nothing. The Sonos app shows no error for
-  this. A power cycle of the soundbar fixes it. Set the zone regex to your
-  satellites.
+  this. A power cycle of the soundbar fixes it.
 
 Adjust `job="sonos"` to your scrape job.
 

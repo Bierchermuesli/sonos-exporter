@@ -11,6 +11,7 @@ Features:
  - Optional ICMP probe metrics (loss/latency) for all Sonos IPs and extra targets
  - Optional battery metrics when LocalBatteryStatus is present
  - Player uptime, exporter scrape health
+ - Home theater check: are rears and sub on the soundbar's HT channel
  - Threaded scrape + ICMP
  - Custom HTTP server with:
      * /metrics        - Prometheus metrics
@@ -87,6 +88,16 @@ class SonosExporter:
         # --- Advanced Wifi/Radio ---
         self.ht_channel = Gauge("sonos_ht_channel", "High Throughput (HT) IEEE Channel", ["zone"])
         self.ht_ap_mode = Gauge("sonos_ht_ap_mode", "HT AP Mode (0=off, 1=on)", ["zone"])
+        self.ht_satellite_info = Gauge(
+            "sonos_ht_satellite_info",
+            "Home theater satellite (rear or sub) and the soundbar it belongs to",
+            ["zone", "primary_zone"],
+        )
+        self.ht_satellite_attached = Gauge(
+            "sonos_ht_satellite_attached",
+            "1 if the satellite is on its soundbar's HT channel, 0 if not; only while the soundbar's HT link is up",
+            ["zone", "primary_zone"],
+        )
         self.rf_chains = Gauge("sonos_rf_chains", "RF Chains count", ["zone", "direction"])  # direction=rx|tx
 
         # --- Bridge / STP ---
@@ -263,10 +274,21 @@ class SonosExporter:
             if tx_dropped:
                 self.tx_dropped.labels(zone, iface).set(float(tx_dropped.group(1)))
 
-    def parse_proc_status(self, text, zone, mac_map, seen_links):
-        """Extract PHY, channel, noise floor, OFDM ANI, link quality, HT info, RF chains"""
+    def parse_proc_status(self, text, zone, mac_map, seen_links, radio=None):
+        """Extract PHY, channel, noise floor, OFDM ANI, link quality, HT info, RF chains
+
+        radio, if given, collects per-zone channel and satellite details for
+        the home theater check after all players are parsed.
+        """
         ch = re.search(r"Operating on channel\s+(\d+)", text)
         ieee = re.search(r"IEEE channel:\s*(\d+)", text)
+        if radio is not None:
+            r = radio.setdefault(zone, {})
+            sat_primary = re.search(r"SAT Primary is\s+(\S+)", text)
+            if sat_primary:
+                r["primary_uid"] = sat_primary.group(1)
+            if ieee:
+                r["ieee"] = int(ieee.group(1))
         phy = re.search(r"PHY errors.*?:\s*(\d+)", text)
         noise = [int(n) for n in re.findall(r"Noise Floor:\s*(-?\d+)", text)]
         ofdm = re.search(r"OFDM ANI level:\s*(\d+)", text)
@@ -279,7 +301,9 @@ class SonosExporter:
         # Look for HT Channel line, then capture the IEEE channel below it
         ht_match = re.search(r"HT Channel.*?\n.*?IEEE channel:\s*(\d+)", text, re.DOTALL | re.IGNORECASE)
         if ht_match:
-             self.ht_channel.labels(zone).set(float(ht_match.group(1)))
+            self.ht_channel.labels(zone).set(float(ht_match.group(1)))
+            if radio is not None:
+                radio[zone]["ht"] = int(ht_match.group(1))
 
         # HT AP Mode
         ht_ap = re.search(r"HT AP mode:\s*(on|off)", text, re.IGNORECASE)
@@ -382,6 +406,27 @@ class SonosExporter:
                 pass
         self._known_busy_states[zone] = new_states
 
+    def update_ht_satellites(self, radio, uid_zone):
+        """Check that each home theater satellite sits on its soundbar's HT channel.
+
+        While a soundbar plays it runs an HT access point (HT channel > 0) and
+        its rears and sub must join it. A satellite left on the home WiFi
+        channel plays nothing, and the Sonos app shows no error.
+        """
+        self.ht_satellite_info.clear()
+        self.ht_satellite_attached.clear()
+        for zone, r in radio.items():
+            uid = r.get("primary_uid")
+            if not uid:
+                continue
+            primary_zone = uid_zone.get(uid, uid)
+            self.ht_satellite_info.labels(zone, primary_zone).set(1)
+            ht = radio.get(primary_zone, {}).get("ht", 0)
+            if ht > 0 and "ieee" in r:
+                self.ht_satellite_attached.labels(zone, primary_zone).set(
+                    1 if r["ieee"] == ht else 0
+                )
+
     def parse_battery(self, zp, zone):
         for bs in zp.findall(".//LocalBatteryStatus"):
             fields = {}
@@ -470,11 +515,16 @@ class SonosExporter:
         # so only expose the links of this scrape.
         for g in (self.link_metric, self.link_from, self.link_to):
             g.clear()
+        uid_zone = {}
+        radio = {}
         for zp in zp_nodes:
             zone = self._find_text(zp, "ZoneName") or "unknown"
             ip_addr = self._find_text(zp, "IPAddress") or None
             if ip_addr:
                 zone_ip_map[zone] = ip_addr
+            uid = self._find_text(zp, "LocalUID")
+            if uid:
+                uid_zone[uid] = zone
 
             zones += 1
             # Only set device_up from HTTP reachability when ICMP is disabled;
@@ -519,7 +569,7 @@ class SonosExporter:
                 if "ifconfig" in cmdline:
                     self.parse_ifconfig(text, zone, mac_map)
                 elif "ath_rincon/status" in cmdline:
-                    self.parse_proc_status(text, zone, mac_map, seen_links)
+                    self.parse_proc_status(text, zone, mac_map, seen_links, radio)
                 elif "brctl showstp" in cmdline:
                     if "STP is disabled" in text:
                         self.bridge_stp_enabled.labels(zone).set(0)
@@ -530,7 +580,9 @@ class SonosExporter:
                 fname = f.attrib.get("name", "")
                 text = f.text or ""
                 if "ath_rincon/status" in fname:
-                    self.parse_proc_status(text, zone, mac_map, seen_links)
+                    self.parse_proc_status(text, zone, mac_map, seen_links, radio)
+
+        self.update_ht_satellites(radio, uid_zone)
 
         # Update shared zone->ip map for ICMP thread
         with self._map_lock:
