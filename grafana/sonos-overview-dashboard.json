@@ -35,24 +35,24 @@
           "enable": true,
           "hide": false,
           "iconColor": "orange",
-          "name": "Reboots",
-          "query": {
-            "kind": "DataQuery",
-            "group": "",
-            "version": "v0",
-            "spec": {
-              "expr": "resets(sonos_uptime_seconds[10m]) > 0",
-              "refId": "Anno",
-              "editorMode": "code"
-            }
-          },
           "legacyOptions": {
             "expr": "resets(sonos_uptime_seconds[10m]) > 0",
-            "titleFormat": "{{zone}} rebooted",
-            "textFormat": "Uptime counter reset",
             "step": "5m",
-            "useValueForTime": false,
-            "tagKeys": "zone"
+            "tagKeys": "zone",
+            "textFormat": "Uptime counter reset",
+            "titleFormat": "{{zone}} rebooted",
+            "useValueForTime": false
+          },
+          "name": "Reboots",
+          "query": {
+            "group": "",
+            "kind": "DataQuery",
+            "spec": {
+              "editorMode": "code",
+              "expr": "resets(sonos_uptime_seconds[10m]) > 0",
+              "refId": "Anno"
+            },
+            "version": "v0"
           }
         }
       },
@@ -63,24 +63,24 @@
           "enable": true,
           "hide": false,
           "iconColor": "purple",
-          "name": "Firmware changes",
-          "query": {
-            "kind": "DataQuery",
-            "group": "",
-            "version": "v0",
-            "spec": {
-              "expr": "(count by (zone, software_version) (sonos_device_info) unless count by (zone, software_version) (sonos_device_info offset 15m)) and on() (count(sonos_device_info offset 15m) > 0)",
-              "refId": "Anno",
-              "editorMode": "code"
-            }
-          },
           "legacyOptions": {
             "expr": "(count by (zone, software_version) (sonos_device_info) unless count by (zone, software_version) (sonos_device_info offset 15m)) and on() (count(sonos_device_info offset 15m) > 0)",
-            "titleFormat": "{{zone}} firmware {{software_version}}",
-            "textFormat": "New software version",
             "step": "5m",
-            "useValueForTime": false,
-            "tagKeys": "zone"
+            "tagKeys": "zone",
+            "textFormat": "New software version",
+            "titleFormat": "{{zone}} firmware {{software_version}}",
+            "useValueForTime": false
+          },
+          "name": "Firmware changes",
+          "query": {
+            "group": "",
+            "kind": "DataQuery",
+            "spec": {
+              "editorMode": "code",
+              "expr": "(count by (zone, software_version) (sonos_device_info) unless count by (zone, software_version) (sonos_device_info offset 15m)) and on() (count(sonos_device_info offset 15m) > 0)",
+              "refId": "Anno"
+            },
+            "version": "v0"
           }
         }
       }
@@ -428,13 +428,13 @@
                 "color": {
                   "exponent": 0.5,
                   "fill": "dark-orange",
+                  "max": 100,
+                  "min": 0,
                   "mode": "scheme",
                   "reverse": false,
                   "scale": "linear",
                   "scheme": "RdYlGn",
-                  "steps": 64,
-                  "min": 0,
-                  "max": 100
+                  "steps": 64
                 },
                 "exemplars": {
                   "color": "rgba(255,0,255,0.7)"
@@ -3572,6 +3572,187 @@
           }
         }
       },
+      "panel-38": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sonos_ht_satellite_attached",
+                        "instant": false,
+                        "legendFormat": "{{zone}} → {{primary_zone}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "1 = rear/sub is on its soundbar's HT channel, 0 = detached and silent. Empty while the soundbar is idle.",
+          "id": 38,
+          "links": [],
+          "title": "Home theater satellites",
+          "vizConfig": {
+            "group": "state-timeline",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "axisPlacement": "auto",
+                    "fillOpacity": 70,
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineWidth": 0,
+                    "spanNulls": false
+                  },
+                  "mappings": [
+                    {
+                      "options": {
+                        "0": {
+                          "color": "red",
+                          "index": 0,
+                          "text": "detached"
+                        },
+                        "1": {
+                          "color": "green",
+                          "index": 1,
+                          "text": "attached"
+                        }
+                      },
+                      "type": "value"
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "red",
+                        "value": 0
+                      },
+                      {
+                        "color": "green",
+                        "value": 1
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alignValue": "left",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "mergeValues": true,
+                "rowHeight": 0.85,
+                "showValue": "never",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
+      "panel-39": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (ip, zone) (sonos_scrape_target_info * on(ip) group_left(zone) label_replace(last_over_time(sonos_device_info[10m]), \"ip\", \"$1\", \"ip_address\", \"(.*)\"))",
+                        "instant": true,
+                        "legendFormat": "{{zone}} ({{ip}})",
+                        "range": false
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Player that served the last /support/review dump. Anything but your first --sonos-ip means the fallback is in use.",
+          "id": 39,
+          "links": [],
+          "title": "Scrape source",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "blue",
+                    "mode": "fixed"
+                  },
+                  "noValue": "no data"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "name",
+                "wideLayout": true
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
       "panel-4": {
         "kind": "Panel",
         "spec": {
@@ -3651,6 +3832,459 @@
                 "showPercentChange": false,
                 "textMode": "auto",
                 "wideLayout": true
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
+      "panel-40": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (ip, zone) (sonos_scrape_target_info * on(ip) group_left(zone) label_replace(last_over_time(sonos_device_info[10m]), \"ip\", \"$1\", \"ip_address\", \"(.*)\"))",
+                        "instant": false,
+                        "legendFormat": "{{zone}} ({{ip}})",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Which player served each scrape.",
+          "id": 40,
+          "links": [],
+          "title": "Scrape source over time",
+          "vizConfig": {
+            "group": "state-timeline",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "blue",
+                    "mode": "fixed"
+                  },
+                  "custom": {
+                    "fillOpacity": 70,
+                    "insertNulls": false,
+                    "lineWidth": 0,
+                    "spanNulls": false
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alignValue": "left",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "mergeValues": true,
+                "rowHeight": 0.9,
+                "showValue": "never",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
+      "panel-41": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sonos_scrape_success",
+                        "instant": false,
+                        "legendFormat": "scrape",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "OK/FAILED per scrape. FAILED means no player answered.",
+          "id": 41,
+          "links": [],
+          "title": "Scrape result",
+          "vizConfig": {
+            "group": "state-timeline",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "fillOpacity": 70,
+                    "insertNulls": false,
+                    "lineWidth": 0,
+                    "spanNulls": false
+                  },
+                  "mappings": [
+                    {
+                      "options": {
+                        "0": {
+                          "color": "red",
+                          "index": 1,
+                          "text": "FAILED"
+                        },
+                        "1": {
+                          "color": "green",
+                          "index": 0,
+                          "text": "OK"
+                        }
+                      },
+                      "type": "value"
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "red",
+                        "value": 0
+                      },
+                      {
+                        "color": "green",
+                        "value": 1
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alignValue": "left",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "mergeValues": true,
+                "rowHeight": 0.9,
+                "showValue": "never",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
+      "panel-42": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sonos_scrape_duration_seconds",
+                        "instant": false,
+                        "legendFormat": "duration",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Time to fetch and parse the dump, including fallback attempts.",
+          "id": 42,
+          "links": [],
+          "title": "Scrape duration",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "fillOpacity": 10,
+                    "lineWidth": 1,
+                    "spanNulls": true
+                  },
+                  "min": 0,
+                  "unit": "s"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
+      "panel-43": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "count(last_over_time(sonos_device_info[10m]))",
+                        "instant": false,
+                        "legendFormat": "in dump",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "count(sonos_device_up == 1)",
+                        "instant": false,
+                        "legendFormat": "up",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Players in the dump, and players answering ICMP.",
+          "id": 43,
+          "links": [],
+          "title": "Players seen",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "fillOpacity": 0,
+                    "lineWidth": 1,
+                    "spanNulls": true
+                  },
+                  "decimals": 0,
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            },
+            "version": "13.4.0"
+          }
+        }
+      },
+      "panel-44": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "group": "",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sonos_idle_state",
+                        "legendFormat": "{{zone}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Raw IdleState from the support dump, a bit field Sonos does not document. Meanings observed in practice: 0 = playing, 4 = satellite (rear/sub) idle, 20 = idle, 28 = satellite idle but detached from its soundbar (it will stay silent). Other values are shown as the raw number.",
+          "id": 44,
+          "links": [],
+          "title": "Idle state",
+          "vizConfig": {
+            "group": "state-timeline",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "axisPlacement": "auto",
+                    "fillOpacity": 70,
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineWidth": 0,
+                    "spanNulls": true
+                  },
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "playing",
+                          "color": "green",
+                          "index": 0
+                        },
+                        "4": {
+                          "text": "idle (satellite)",
+                          "color": "blue",
+                          "index": 1
+                        },
+                        "20": {
+                          "text": "idle",
+                          "color": "blue",
+                          "index": 2
+                        },
+                        "28": {
+                          "text": "satellite detached",
+                          "color": "red",
+                          "index": 3
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "orange",
+                        "value": 0
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alignValue": "left",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "mergeValues": true,
+                "rowHeight": 0.9,
+                "showValue": "never",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
               }
             },
             "version": "13.4.0"
@@ -4154,525 +4788,6 @@
             "version": "13.4.0"
           }
         }
-      },
-      "panel-38": {
-        "kind": "Panel",
-        "spec": {
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "query": {
-                      "group": "",
-                      "kind": "DataQuery",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "sonos_ht_satellite_attached",
-                        "instant": false,
-                        "legendFormat": "{{zone}} → {{primary_zone}}",
-                        "range": true
-                      },
-                      "version": "v0"
-                    },
-                    "refId": "A"
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "description": "1 = rear/sub is on its soundbar's HT channel, 0 = detached and silent. Empty while the soundbar is idle.",
-          "id": 38,
-          "links": [],
-          "title": "Home theater satellites",
-          "vizConfig": {
-            "group": "state-timeline",
-            "kind": "VizConfig",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "custom": {
-                    "axisPlacement": "auto",
-                    "fillOpacity": 70,
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineWidth": 0,
-                    "spanNulls": false
-                  },
-                  "mappings": [
-                    {
-                      "type": "value",
-                      "options": {
-                        "0": {
-                          "text": "detached",
-                          "color": "red",
-                          "index": 0
-                        },
-                        "1": {
-                          "text": "attached",
-                          "color": "green",
-                          "index": 1
-                        }
-                      }
-                    }
-                  ],
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "red",
-                        "value": 0
-                      },
-                      {
-                        "color": "green",
-                        "value": 1
-                      }
-                    ]
-                  }
-                },
-                "overrides": []
-              },
-              "options": {
-                "alignValue": "left",
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "mergeValues": true,
-                "rowHeight": 0.85,
-                "showValue": "never",
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
-                }
-              }
-            },
-            "version": "13.4.0"
-          }
-        }
-      },
-      "panel-39": {
-        "kind": "Panel",
-        "spec": {
-          "id": 39,
-          "title": "Scrape source",
-          "description": "Player that served the last /support/review dump. Anything but your first --sonos-ip means the fallback is in use.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "refId": "A",
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "max by (ip, zone) (sonos_scrape_target_info * on(ip) group_left(zone) label_replace(last_over_time(sonos_device_info[10m]), \"ip\", \"$1\", \"ip_address\", \"(.*)\"))",
-                        "instant": true,
-                        "range": false,
-                        "legendFormat": "{{zone}} ({{ip}})"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.4.0",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "fixed",
-                    "fixedColor": "blue"
-                  },
-                  "noValue": "no data"
-                },
-                "overrides": []
-              },
-              "options": {
-                "colorMode": "none",
-                "graphMode": "none",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "showPercentChange": false,
-                "textMode": "name",
-                "wideLayout": true
-              }
-            }
-          }
-        }
-      },
-      "panel-40": {
-        "kind": "Panel",
-        "spec": {
-          "id": 40,
-          "title": "Scrape source over time",
-          "description": "Which player served each scrape.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "refId": "A",
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "max by (ip, zone) (sonos_scrape_target_info * on(ip) group_left(zone) label_replace(last_over_time(sonos_device_info[10m]), \"ip\", \"$1\", \"ip_address\", \"(.*)\"))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "{{zone}} ({{ip}})"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "state-timeline",
-            "version": "13.4.0",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "fixed",
-                    "fixedColor": "blue"
-                  },
-                  "custom": {
-                    "fillOpacity": 70,
-                    "lineWidth": 0,
-                    "spanNulls": false,
-                    "insertNulls": false
-                  }
-                },
-                "overrides": []
-              },
-              "options": {
-                "alignValue": "left",
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "mergeValues": true,
-                "rowHeight": 0.9,
-                "showValue": "never",
-                "tooltip": {
-                  "mode": "single",
-                  "sort": "none",
-                  "hideZeros": false
-                }
-              }
-            }
-          }
-        }
-      },
-      "panel-41": {
-        "kind": "Panel",
-        "spec": {
-          "id": 41,
-          "title": "Scrape result",
-          "description": "OK/FAILED per scrape. FAILED means no player answered.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "refId": "A",
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "sonos_scrape_success",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "scrape"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "state-timeline",
-            "version": "13.4.0",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "custom": {
-                    "fillOpacity": 70,
-                    "lineWidth": 0,
-                    "spanNulls": false,
-                    "insertNulls": false
-                  },
-                  "mappings": [
-                    {
-                      "options": {
-                        "0": {
-                          "color": "red",
-                          "index": 1,
-                          "text": "FAILED"
-                        },
-                        "1": {
-                          "color": "green",
-                          "index": 0,
-                          "text": "OK"
-                        }
-                      },
-                      "type": "value"
-                    }
-                  ],
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "red",
-                        "value": 0
-                      },
-                      {
-                        "color": "green",
-                        "value": 1
-                      }
-                    ]
-                  }
-                },
-                "overrides": []
-              },
-              "options": {
-                "alignValue": "left",
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "mergeValues": true,
-                "rowHeight": 0.9,
-                "showValue": "never",
-                "tooltip": {
-                  "mode": "single",
-                  "sort": "none",
-                  "hideZeros": false
-                }
-              }
-            }
-          }
-        }
-      },
-      "panel-42": {
-        "kind": "Panel",
-        "spec": {
-          "id": 42,
-          "title": "Scrape duration",
-          "description": "Time to fetch and parse the dump, including fallback attempts.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "refId": "A",
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "sonos_scrape_duration_seconds",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "duration"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.4.0",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "s",
-                  "min": 0,
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "fillOpacity": 10,
-                    "lineWidth": 1,
-                    "spanNulls": true
-                  }
-                },
-                "overrides": []
-              },
-              "options": {
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              }
-            }
-          }
-        }
-      },
-      "panel-43": {
-        "kind": "Panel",
-        "spec": {
-          "id": 43,
-          "title": "Players seen",
-          "description": "Players in the dump, and players answering ICMP.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "refId": "A",
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "count(last_over_time(sonos_device_info[10m]))",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "in dump"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "hidden": false,
-                    "refId": "B",
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "count(sonos_device_up == 1)",
-                        "instant": false,
-                        "range": true,
-                        "legendFormat": "up"
-                      }
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {},
-              "transformations": []
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.4.0",
-            "spec": {
-              "fieldConfig": {
-                "defaults": {
-                  "min": 0,
-                  "decimals": 0,
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "fillOpacity": 0,
-                    "lineWidth": 1,
-                    "spanNulls": true
-                  }
-                },
-                "overrides": []
-              },
-              "options": {
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "layout": {
@@ -4783,12 +4898,25 @@
                       "spec": {
                         "element": {
                           "kind": "ElementReference",
+                          "name": "panel-44"
+                        },
+                        "height": 7,
+                        "width": 24,
+                        "x": 0,
+                        "y": 26
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
                           "name": "panel-38"
                         },
                         "height": 6,
                         "width": 24,
                         "x": 0,
-                        "y": 26
+                        "y": 33
                       }
                     },
                     {
@@ -4801,7 +4929,7 @@
                         "height": 8,
                         "width": 8,
                         "x": 0,
-                        "y": 32
+                        "y": 39
                       }
                     },
                     {
@@ -4814,7 +4942,7 @@
                         "height": 8,
                         "width": 8,
                         "x": 8,
-                        "y": 32
+                        "y": 39
                       }
                     },
                     {
@@ -4827,7 +4955,7 @@
                         "height": 8,
                         "width": 8,
                         "x": 16,
-                        "y": 32
+                        "y": 39
                       }
                     }
                   ]
@@ -5308,7 +5436,6 @@
           {
             "kind": "RowsLayoutRow",
             "spec": {
-              "title": "Exporter",
               "collapse": true,
               "layout": {
                 "kind": "GridLayout",
@@ -5321,10 +5448,10 @@
                           "kind": "ElementReference",
                           "name": "panel-39"
                         },
-                        "x": 0,
-                        "y": 0,
+                        "height": 4,
                         "width": 6,
-                        "height": 4
+                        "x": 0,
+                        "y": 0
                       }
                     },
                     {
@@ -5334,10 +5461,10 @@
                           "kind": "ElementReference",
                           "name": "panel-41"
                         },
-                        "x": 6,
-                        "y": 0,
+                        "height": 4,
                         "width": 18,
-                        "height": 4
+                        "x": 6,
+                        "y": 0
                       }
                     },
                     {
@@ -5347,10 +5474,10 @@
                           "kind": "ElementReference",
                           "name": "panel-40"
                         },
-                        "x": 0,
-                        "y": 4,
+                        "height": 5,
                         "width": 24,
-                        "height": 5
+                        "x": 0,
+                        "y": 4
                       }
                     },
                     {
@@ -5360,10 +5487,10 @@
                           "kind": "ElementReference",
                           "name": "panel-42"
                         },
-                        "x": 0,
-                        "y": 9,
+                        "height": 7,
                         "width": 12,
-                        "height": 7
+                        "x": 0,
+                        "y": 9
                       }
                     },
                     {
@@ -5373,15 +5500,16 @@
                           "kind": "ElementReference",
                           "name": "panel-43"
                         },
-                        "x": 12,
-                        "y": 9,
+                        "height": 7,
                         "width": 12,
-                        "height": 7
+                        "x": 12,
+                        "y": 9
                       }
                     }
                   ]
                 }
-              }
+              },
+              "title": "Exporter"
             }
           }
         ]
@@ -5403,7 +5531,7 @@
         "15m"
       ],
       "fiscalYearStartMonth": 0,
-      "from": "now-6h",
+      "from": "now-24h",
       "hideTimepicker": false,
       "timezone": "browser",
       "to": "now"

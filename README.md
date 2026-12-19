@@ -150,7 +150,7 @@ All metrics carry a `zone` label. The most useful ones:
 | `sonos_uptime_seconds` | | Estimated seconds since boot, see below |
 | `sonos_rx_bytes`, `sonos_tx_bytes`, `..._packets`, `..._errors`, `..._dropped` | interface | Interface counters |
 | `sonos_wifi_mode` | mode_string | Station, SonosNet satellite, ... |
-| `sonos_idle_state`, `sonos_busy_state` | state | Radio idle/busy flags |
+| `sonos_idle_state`, `sonos_busy_state` | state | Idle/busy flags. IdleState is an undocumented bit field; seen so far: 0 playing, 4 satellite idle, 20 idle, 28 satellite detached from its soundbar |
 | `sonos_operating_channel`, `sonos_ieee_channel`, `sonos_ht_channel`, `sonos_ht_ap_mode` | | Channel details |
 | `sonos_ht_satellite_info` | primary_zone | Home theater rear or sub and the soundbar it belongs to |
 | `sonos_ht_satellite_attached` | primary_zone | 1 if the satellite is on the soundbar's HT channel, 0 if not; only while the soundbar plays |
