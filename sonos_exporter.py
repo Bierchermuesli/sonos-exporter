@@ -107,7 +107,7 @@ class SonosExporter:
 
         # Device up (overridden by ICMP if enabled)
         self.device_up = Gauge("sonos_device_up", "Reachable (ICMP if enabled)", ["zone"])
-        self.uptime = Gauge("sonos_uptime_seconds", "Seconds since the player booted", ["zone"])
+        self.uptime = Gauge("sonos_uptime_seconds", "Estimated seconds since boot (kernel tick counter, may carry an offset or wrap; drops on every reboot)", ["zone"])
 
         # --- Device Info ---
         self.device_info = Gauge(
@@ -299,7 +299,9 @@ class SonosExporter:
         phy = re.search(r"PHY errors.*?:\s*(\d+)", text)
         noise = [int(n) for n in re.findall(r"Noise Floor:\s*(-?\d+)", text)]
         ofdm = re.search(r"OFDM ANI level:\s*(\d+)", text)
-        # "Debug info for INFRA mode at N": N advances once per second since boot
+        # "Debug info for INFRA mode at N": N advances once per second, but it is
+        # a kernel tick counter: some players start it at a large offset after
+        # boot and it wraps on others. Good for spotting reboots, not exact.
         uptime = re.search(r"INFRA mode at\s+(\d+)", text)
         if uptime:
             self.uptime.labels(zone).set(float(uptime.group(1)))

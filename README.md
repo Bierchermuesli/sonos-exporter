@@ -147,7 +147,7 @@ All metrics carry a `zone` label. The most useful ones:
 |---|---|---|
 | `sonos_device_up` | | 1 if reachable (ICMP when enabled, else HTTP) |
 | `sonos_device_info` | serial, versions, ip, mac, ... | Always 1, carries device metadata |
-| `sonos_uptime_seconds` | | Seconds since the player booted |
+| `sonos_uptime_seconds` | | Estimated seconds since boot, see below |
 | `sonos_rx_bytes`, `sonos_tx_bytes`, `..._packets`, `..._errors`, `..._dropped` | interface | Interface counters |
 | `sonos_wifi_mode` | mode_string | Station, SonosNet satellite, ... |
 | `sonos_idle_state`, `sonos_busy_state` | state | Radio idle/busy flags |
@@ -165,6 +165,12 @@ All metrics carry a `zone` label. The most useful ones:
 | `icmp_loss`, `icmp_latency_ms`, `sonos_icmp_last_success_timestamp` | ip | ICMP probe results |
 | `sonos_scrape_success`, `sonos_scrape_duration_seconds`, `sonos_scrape_last_success_timestamp_seconds` | | Exporter health, alert on these first |
 | `sonos_scrape_target_info` | ip | Player that served the last successful scrape |
+
+`sonos_uptime_seconds` is an estimate. It comes from a kernel tick counter in
+the radio status, not from a real uptime value. Some players start it at a
+large offset after boot (a Beam starts around 17.18 million) and it wraps on
+others, so the absolute value can be off by months. It does drop on every
+reboot, which makes it reliable for detecting reboots, not for reading uptime.
 
 ## Grafana dashboard
 
