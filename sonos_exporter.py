@@ -466,6 +466,10 @@ class SonosExporter:
         # 2nd pass: parse metrics & build zone->ip map
         zone_ip_map = {}
         seen_links = set()
+        # Links come and go (and a MAC is sometimes unmapped for one scrape),
+        # so only expose the links of this scrape.
+        for g in (self.link_metric, self.link_from, self.link_to):
+            g.clear()
         for zp in zp_nodes:
             zone = self._find_text(zp, "ZoneName") or "unknown"
             ip_addr = self._find_text(zp, "IPAddress") or None

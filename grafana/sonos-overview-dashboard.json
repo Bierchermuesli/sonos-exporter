@@ -2,7 +2,10 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "sonos-overview"
+    "name": "sonos-overview",
+    "annotations": {
+      "grafana.app/folder": "fdz93lv4poj5sa"
+    }
   },
   "spec": {
     "title": "Sonos Network Overview",
@@ -931,7 +934,7 @@
         "spec": {
           "id": 11,
           "title": "Topology",
-          "description": "SonosNet mesh as reported by each player. Edge value is the FROM link quality, node is green when the player is up.",
+          "description": "SonosNet mesh as reported by each player. Edge value is the FROM link quality, node is green when the player is up. Links to unknown peers (unmapped MACs) are hidden, the node graph cannot draw them.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -967,7 +970,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "label_join(label_replace(label_replace(last_over_time(sonos_link_quality_from[10m]), \"source\", \"$1\", \"zone\", \"(.*)\"), \"target\", \"$1\", \"peer_zone\", \"(.*)\"), \"id\", \" > \", \"zone\", \"peer_zone\")",
+                        "expr": "(label_join(label_replace(label_replace(last_over_time(sonos_link_quality_from[10m]), \"source\", \"$1\", \"zone\", \"(.*)\"), \"target\", \"$1\", \"peer_zone\", \"(.*)\"), \"id\", \" > \", \"zone\", \"peer_zone\")) and on(target) label_replace(last_over_time(sonos_device_up[10m]), \"target\", \"$1\", \"zone\", \"(.*)\")",
                         "range": false,
                         "instant": true,
                         "format": "table"
