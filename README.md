@@ -197,9 +197,11 @@ For Prometheus, add it under `rule_files`.
 - `SonosExporterScrapeStale`: no successful scrape for 15m.
 - `SonosPlayerDown`: a player has been unreachable for 15m. Battery players
   are left out because they sleep.
-- `SonosSurroundSatelliteDetached`: while a soundbar plays, a rear or sub is
-  not on its HT channel and plays nothing. A power cycle of the soundbar
-  fixes it.
+- `SonosSurroundSatelliteDetached`: a rear or sub has lost its home theater
+  link and plays nothing. It fires on either signal, once per satellite: the
+  satellite is not on the soundbar's HT channel while it plays, or its
+  IdleState is something other than 0 (playing) or 4 (idle, attached), which
+  also catches it while nothing plays. A power cycle of the soundbar fixes it.
 
 Adjust `job="sonos"` to your scrape job.
 

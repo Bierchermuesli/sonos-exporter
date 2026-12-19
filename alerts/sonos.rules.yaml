@@ -26,12 +26,25 @@ groups:
       # While a soundbar plays it runs an HT access point on 5 GHz and its
       # rears and sub must sit on that channel. A satellite that stays on the
       # home WiFi channel plays nothing, and the Sonos app shows no error.
+      # Two signals, one alert per satellite:
+      # - sonos_ht_satellite_attached == 0: wrong channel while the soundbar plays
+      # - IdleState other than 0 (playing) or 4 (idle, attached): seen as 20/28
+      #   on detached satellites, so this also fires while nothing plays.
+      #   IdleState is undocumented; this is based on observed values.
       # A power cycle of the soundbar fixes it.
       - alert: SonosSurroundSatelliteDetached
-        expr: sonos_ht_satellite_attached{job="sonos"} == 0
+        expr: |
+          count by (zone) (
+            (sonos_ht_satellite_attached{job="sonos"} == 0)
+            or (
+              (sonos_idle_state{job="sonos"} != 0 and sonos_idle_state{job="sonos"} != 4)
+              and on(zone) sonos_ht_satellite_info{job="sonos"}
+            )
+          )
+          * on(zone) group_left(primary_zone) max by (zone, primary_zone) (sonos_ht_satellite_info{job="sonos"})
         for: 15m
         labels:
           severity: warning
         annotations:
           summary: Sonos {{ $labels.zone }} is detached from {{ $labels.primary_zone }}
-          description: '{{ $labels.zone }} is not on the HT channel of {{ $labels.primary_zone }} while it plays, so it is silent. Power-cycle {{ $labels.primary_zone }}.'
+          description: '{{ $labels.zone }} has lost its home theater link to {{ $labels.primary_zone }} and stays silent. Power-cycle {{ $labels.primary_zone }}.'
