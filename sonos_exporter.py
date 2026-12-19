@@ -47,7 +47,9 @@ class SonosExporter:
         icmp_interval=30,
         extra_icmp_targets=None,
     ):
-        self.sonos_ip = sonos_ip
+        # One IP or a list; tried in order, then every player seen in the
+        # last successful dump, so one player being down does not stop scraping.
+        self.sonos_ips = [sonos_ip] if isinstance(sonos_ip, str) else list(sonos_ip)
         self.interval = interval
         # 0 disables ICMP entirely; otherwise never probe slower than we scrape
         self.icmp_interval = min(icmp_interval, interval) if icmp_interval > 0 else 0
@@ -155,6 +157,11 @@ class SonosExporter:
         self.scrape_last_success = Gauge(
             "sonos_scrape_last_success_timestamp_seconds",
             "Unix timestamp of the last successful scrape",
+        )
+        self.scrape_target = Gauge(
+            "sonos_scrape_target_info",
+            "Player that served the last successful scrape",
+            ["ip"],
         )
 
         # --- ICMP-related metrics ---
@@ -466,13 +473,38 @@ class SonosExporter:
         finally:
             self.scrape_duration.set(time.time() - start)
 
+    def _scrape_candidates(self):
+        """Configured IPs first, then every player known from the last dump."""
+        with self._map_lock:
+            known = sorted(set(self.zone_ip_map.values()))
+        seen = set()
+        return [ip for ip in self.sonos_ips + known if not (ip in seen or seen.add(ip))]
+
+    def _fetch_review(self):
+        """Fetch /support/review from the first player that answers."""
+        errors = []
+        for ip in self._scrape_candidates():
+            try:
+                # Short connect timeout so a dead player is skipped quickly;
+                # building the dump itself can take several seconds.
+                r = requests.get(f"http://{ip}:1400/support/review", timeout=(3, 20))
+                r.raise_for_status()
+                # Use r.content (bytes) so ElementTree honours the XML
+                # declaration's encoding instead of requests' charset detection.
+                root = ET.fromstring(r.content)
+            except Exception as e:
+                self.logger.warning("Scrape of %s failed: %s", ip, e)
+                errors.append(f"{ip}: {e}")
+                continue
+            if ip != self.sonos_ips[0]:
+                self.logger.info("Scraped via fallback player %s", ip)
+            self.scrape_target.clear()
+            self.scrape_target.labels(ip).set(1)
+            return root
+        raise RuntimeError("no player answered (" + "; ".join(errors) + ")")
+
     def _scrape(self):
-        url = f"http://{self.sonos_ip}:1400/support/review"
-        r = requests.get(url, timeout=15)
-        r.raise_for_status()
-        # Use r.content (bytes) so ElementTree honours the XML declaration's
-        # encoding instead of relying on requests' charset detection.
-        root = ET.fromstring(r.content)
+        root = self._fetch_review()
 
         zones = 0
         mac_map = {}
@@ -805,7 +837,12 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Sonos Prometheus Exporter (threaded)")
-    parser.add_argument("--sonos-ip", required=True)
+    parser.add_argument(
+        "--sonos-ip",
+        action="append",
+        required=True,
+        help="IP of a Sonos player; repeat to add fallbacks",
+    )
     parser.add_argument("--interval", type=int, default=60)
     parser.add_argument("--port", type=int, default=9814)
     parser.add_argument("--log-level", default="INFO")

@@ -248,6 +248,70 @@ class TestScrapeFailure(unittest.TestCase):
         self.assertEqual(sample_value("sonos_scrape_last_success_timestamp_seconds"), 0.0)
 
 
+class TestScrapeFallback(unittest.TestCase):
+    def tearDown(self):
+        for collector in list(REGISTRY._names_to_collectors.values()):
+            try:
+                REGISTRY.unregister(collector)
+            except KeyError:
+                pass
+
+    @staticmethod
+    def fake_get(down):
+        """requests.get that fails for the IPs in down and serves the fixture otherwise."""
+        calls = []
+
+        def get(url, timeout):
+            ip = url.split("/")[2].split(":")[0]
+            calls.append(ip)
+            if ip in down:
+                raise OSError("unreachable")
+            return MagicMock(content=load_fixture("review.xml"), raise_for_status=MagicMock())
+
+        return get, calls
+
+    def test_second_configured_ip(self):
+        exporter = sonos_exporter.SonosExporter(
+            sonos_ip=["192.0.2.41", "192.0.2.42"], icmp_interval=0
+        )
+        get, calls = self.fake_get(down={"192.0.2.41"})
+        with patch("sonos_exporter.requests.get", side_effect=get):
+            exporter.scrape_once()
+        self.assertEqual(calls, ["192.0.2.41", "192.0.2.42"])
+        self.assertEqual(sample_value("sonos_scrape_success"), 1.0)
+        self.assertEqual(sample_value("sonos_scrape_target_info", ip="192.0.2.42"), 1.0)
+
+    def test_falls_back_to_players_from_last_dump(self):
+        exporter = sonos_exporter.SonosExporter(sonos_ip="192.0.2.41", icmp_interval=0)
+        get, calls = self.fake_get(down=set())
+        with patch("sonos_exporter.requests.get", side_effect=get):
+            exporter.scrape_once()
+        known = set(exporter.zone_ip_map.values()) - {"192.0.2.41"}
+        self.assertTrue(known)
+
+        get, calls = self.fake_get(down={"192.0.2.41"})
+        with patch("sonos_exporter.requests.get", side_effect=get):
+            exporter.scrape_once()
+        self.assertEqual(calls[0], "192.0.2.41")
+        self.assertIn(calls[1], known)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sample_value("sonos_scrape_success"), 1.0)
+        self.assertEqual(sample_value("sonos_scrape_target_info", ip=calls[1]), 1.0)
+        self.assertIsNone(sample_value("sonos_scrape_target_info", ip="192.0.2.41"))
+
+    def test_all_players_down(self):
+        exporter = sonos_exporter.SonosExporter(sonos_ip="192.0.2.41", icmp_interval=0)
+        get, calls = self.fake_get(down=set())
+        with patch("sonos_exporter.requests.get", side_effect=get):
+            exporter.scrape_once()
+        everyone = set(exporter.zone_ip_map.values()) | {"192.0.2.41"}
+        get, calls = self.fake_get(down=everyone)
+        with patch("sonos_exporter.requests.get", side_effect=get):
+            exporter.scrape_once()
+        self.assertEqual(set(calls), everyone)
+        self.assertEqual(sample_value("sonos_scrape_success"), 0.0)
+
+
 class TestIcmpHelpers(unittest.TestCase):
     def test_checksum_verifies(self):
         header = struct.pack("!BBHHH", 8, 0, 0, 0x1234, 1)

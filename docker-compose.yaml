@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     ports:
       - "9814:9814"
-    # SONOS_IP: IP of any Sonos player in the household
+    # SONOS_IP: IP of an always-on Sonos player; add "--sonos-ip", "<ip>" for a fallback
     command: ["--sonos-ip", "${SONOS_IP:?set SONOS_IP to a Sonos player IP}", "--interval", "60"]
     # Unprivileged ICMP (preferred, no root needed)
     sysctls:
