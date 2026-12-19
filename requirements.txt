@@ -1,2 +1,2 @@
-prometheus-client
-requests
+prometheus-client==0.27.0
+requests==2.34.2
